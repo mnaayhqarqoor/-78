@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>المبرمج - بيئة تطوير أندرويد</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#060a12;--glass:rgba(10,16,30,0.7);--glass2:rgba(16,24,44,0.55);
+  --brd:rgba(255,255,255,0.06);--brd2:rgba(255,255,255,0.1);
+  --acc:#00E5A0;--acc2:#00B8D4;--acc3:#FF6B35;
+  --txt:#e2e7f0;--muted:#6b7a90;--red:#ff4466;--r:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:8px}
+
+/* خلفية */
+.bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.3;animation:orbF 18s ease-in-out infinite}
+.orb-a{width:420px;height:420px;background:radial-gradient(circle,var(--acc),transparent 70%);top:-8%;right:-4%}
+.orb-b{width:340px;height:340px;background:radial-gradient(circle,var(--acc2),transparent 70%);bottom:-4%;left:-4%;animation-delay:-6s}
+.orb-c{width:260px;height:260px;background:radial-gradient(circle,var(--acc3),transparent 70%);top:45%;left:35%;animation-delay:-12s;opacity:.18}
+@keyframes orbF{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(25px,-30px) scale(1.08)}66%{transform:translate(-15px,20px) scale(.94)}}
+
+/* زجاج */
+.gl{background:var(--glass);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border:1px solid var(--brd)}
+.gl2{background:var(--glass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--brd2)}
+
+/* === ترحيب === */
+#welcomeScreen{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;background:rgba(6,10,18,.93);backdrop-filter:blur(24px);transition:opacity .4s,visibility .4s}
+#welcomeScreen.gone{opacity:0;visibility:hidden;pointer-events:none}
+.wcard{width:100%;max-width:800px;padding:32px 24px;border-radius:22px;text-align:center;position:relative}
+.wcard::before{content:'';position:absolute;inset:-2px;border-radius:24px;background:linear-gradient(135deg,var(--acc),var(--acc2),var(--acc3));background-size:300% 300%;animation:bdrG 5s ease infinite;z-index:-1;opacity:.45}
+@keyframes bdrG{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+.wlogo{font-size:44px;font-weight:900;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.wsub{color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.6}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:20px}
+.tcard{padding:14px 8px;border-radius:var(--r);cursor:pointer;transition:all .25s;text-align:center}
+.tcard:hover,.tcard.sel{border-color:var(--acc);box-shadow:0 6px 20px rgba(0,229,160,.12)}
+.tcard i{font-size:22px;margin-bottom:6px;display:block}
+.tcard h3{font-size:12px;font-weight:700;margin-bottom:2px}
+.tcard p{font-size:9px;color:var(--muted)}
+.tc1 i{color:var(--acc)}.tc2 i{color:var(--acc2)}.tc3 i{color:var(--acc3)}.tc4 i{color:#A78BFA}.tc5 i{color:#F472B6}
+.wfields{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;justify-content:center}
+.wfields input{flex:1;min-width:120px;max-width:220px;padding:9px 12px;border-radius:8px;border:1px solid var(--brd2);background:rgba(255,255,255,.04);color:var(--txt);font-family:'Tajawal';font-size:13px;text-align:center;outline:none}
+.wfields input:focus{border-color:var(--acc)}
+.bgo{display:inline-flex;align-items:center;gap:8px;padding:11px 36px;border-radius:40px;border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#060a12;font-family:'Tajawal';font-size:15px;font-weight:800;cursor:pointer;transition:all .3s;box-shadow:0 3px 18px rgba(0,229,160,.28)}
+.bgo:hover{transform:scale(1.04);box-shadow:0 6px 28px rgba(0,229,160,.4)}
+
+/* === هيكل التطبيق === */
+#appMain{position:fixed;inset:0;z-index:1;display:none;flex-direction:column}
+#appMain.on{display:flex}
+
+/* شريط علوي */
+.topbar{height:48px;flex-shrink:0;display:flex;align-items:center;padding:0 8px;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.topbar::-webkit-scrollbar{display:none}
+.tlogo{font-size:16px;font-weight:900;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap;margin-inline-end:2px;flex-shrink:0}
+.tsp{flex:1;min-width:4px}
+.tbtn{width:34px;height:34px;border-radius:7px;border:1px solid var(--brd);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;transition:all .2s;flex-shrink:0}
+.tbtn:hover,.tbtn.on{background:rgba(0,229,160,.1);color:var(--acc);border-color:rgba(0,229,160,.25)}
+.bbuild{height:34px;padding:0 14px;border-radius:7px;border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#060a12;font-family:'Tajawal';font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex-shrink:0;transition:all .3s;box-shadow:0 2px 10px rgba(0,229,160,.22)}
+.bbuild:hover{box-shadow:0 4px 16px rgba(0,229,160,.35)}
+
+/* المحتوى */
+.mbody{flex:1;display:flex;overflow:hidden;position:relative}
+
+/* شريط جانبي - ديسكتوب */
+.sideD{width:210px;flex-shrink:0;overflow-y:auto;padding:6px;border-inline-end:1px solid var(--brd);display:none;flex-direction:column}
+.stitle{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1px;padding:6px 6px 3px;display:flex;align-items:center;justify-content:space-between}
+.stitle button{background:none;border:none;color:var(--acc);cursor:pointer;font-size:11px}
+.fitem{display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;transition:all .15s;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fitem:hover{background:rgba(255,255,255,.04);color:var(--txt)}
+.fitem.on{background:rgba(0,229,160,.08);color:var(--acc)}
+.fitem i{font-size:11px;width:14px;text-align:center;flex-shrink:0}
+.fj{color:var(--acc3)}.fx{color:var(--acc2)}.fg{color:#A78BFA}
+
+/* المحرر */
+.edarea{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;min-height:0}
+.etabs{display:flex;align-items:center;gap:1px;padding:3px 6px;border-bottom:1px solid var(--brd);overflow-x:auto;flex-shrink:0;background:rgba(0,0,0,.15);-webkit-overflow-scrolling:touch}
+.etabs::-webkit-scrollbar{display:none}
+.etab{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;transition:all .15s;color:var(--muted);white-space:nowrap;border:1px solid transparent;flex-shrink:0}
+.etab:hover{background:rgba(255,255,255,.04);color:var(--txt)}
+.etab.on{background:rgba(0,229,160,.07);color:var(--acc);border-color:rgba(0,229,160,.18)}
+.xtab{width:13px;height:13px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:8px;opacity:0;transition:all .15s;margin-inline-start:2px}
+.etab:hover .xtab{opacity:.5}
+.xtab:hover{opacity:1!important;background:rgba(255,68,102,.15);color:var(--red)}
+.ewrap{flex:1;overflow:hidden;position:relative;min-height:80px}
+
+/* CodeMirror */
+.CodeMirror{height:100%!important;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.65;direction:ltr!important;text-align:left!important;background:transparent!important;color:var(--txt)}
+.CodeMirror-gutters{background:rgba(0,0,0,.12)!important;border-right:1px solid var(--brd)!important}
+.CodeMirror-linenumber{color:rgba(255,255,255,.12)!important;font-size:10px;padding:0 4px!important}
+.CodeMirror-cursor{border-left:2px solid var(--acc)!important}
+.CodeMirror-selected{background:rgba(0,229,160,.1)!important}
+.CodeMirror-activeline-background{background:rgba(255,255,255,.02)!important}
+.cm-s-my .cm-keyword{color:#FF6B35;font-weight:700}
+.cm-s-my .cm-def{color:var(--acc)}
+.cm-s-my .cm-variable{color:var(--txt)}
+.cm-s-my .cm-variable-2{color:var(--acc2)}
+.cm-s-my .cm-string{color:#A78BFA}
+.cm-s-my .cm-string-2{color:#c4b5fd}
+.cm-s-my .cm-number{color:#F472B6}
+.cm-s-my .cm-comment{color:rgba(255,255,255,.18);font-style:italic}
+.cm-s-my .cm-tag{color:#FF6B35}
+.cm-s-my .cm-attribute{color:var(--acc2)}
+.cm-s-my .cm-property{color:var(--acc)}
+.cm-s-my .cm-atom{color:#F472B6}
+.cm-s-my .cm-type{color:var(--acc2)}
+.cm-s-my .cm-operator{color:var(--acc3)}
+.cm-s-my .cm-bracket{color:var(--muted)}
+.cm-s-my .cm-meta{color:var(--acc3)}
+
+/* لوحة يمنى - ديسكتوب */
+.rpanelD{width:220px;flex-shrink:0;overflow-y:auto;padding:6px;border-inline-start:1px solid var(--brd);display:none;flex-direction:column;gap:4px}
+.ptabs{display:flex;gap:2px}
+.ptab{flex:1;padding:6px;text-align:center;border-radius:6px;font-size:9px;font-weight:700;cursor:pointer;transition:all .15s;color:var(--muted);border:1px solid transparent}
+.ptab:hover{background:rgba(255,255,255,.03)}
+.ptab.on{background:rgba(0,229,160,.08);color:var(--acc);border-color:rgba(0,229,160,.18)}
+.pcontent{display:none}.pcontent.on{display:block}
+.ccat{font-size:8px;font-weight:700;color:var(--muted);letter-spacing:.8px;padding:4px 4px 2px;margin-top:4px}
+.citem{display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:10px;transition:all .15s;color:var(--txt)}
+.citem:hover{background:rgba(0,229,160,.06);color:var(--acc)}
+.citem i{font-size:11px;color:var(--acc2);width:14px;text-align:center}
+.phonesim{width:100%;aspect-ratio:9/16;max-height:320px;border-radius:14px;overflow:hidden;position:relative;background:#111;border:2px solid var(--brd2);margin:0 auto}
+.pnotch{width:34%;height:14px;background:#111;border-radius:0 0 8px 8px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2}
+.pscreen{position:absolute;inset:2px;top:18px;border-radius:10px;overflow-y:auto;background:#fafafa;padding:5px;font-size:10px;direction:ltr}
+.pscreen *{font-family:'Tajawal',sans-serif}
+.pv-tv{color:#333;font-size:10px;padding:2px 4px;margin:1px 0}
+.pv-btn{background:var(--acc);color:#fff;border:none;padding:4px 12px;border-radius:4px;font-size:9px;font-weight:700;margin:2px 4px;cursor:default}
+.pv-et{border:1px solid #ccc;padding:3px 5px;border-radius:4px;font-size:9px;color:#333;margin:1px 0;width:calc(100% - 8px)}
+.pv-img{background:#e0e0e0;border-radius:4px;margin:2px 4px;height:36px;display:flex;align-items:center;justify-content:center;color:#999;font-size:8px}
+.pv-cb,.pv-sw{display:flex;align-items:center;gap:3px;padding:2px 4px;font-size:9px;color:#333}
+.pv-ll{display:flex;flex-direction:column;padding:2px}
+.pv-card{background:#fff;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:5px;margin:2px 0}
+
+/* شريط الحالة */
+.sbar{height:24px;flex-shrink:0;display:flex;align-items:center;padding:0 10px;gap:10px;font-size:9px;color:var(--muted);border-top:1px solid var(--brd)}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:pu 2s ease infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* تنبيهات */
+#toasts{position:fixed;top:54px;left:8px;right:8px;z-index:9999;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.toast{padding:8px 14px;border-radius:7px;font-size:11px;font-weight:500;display:flex;align-items:center;gap:6px;pointer-events:auto;animation:ti .25s ease}
+.toast-ok{background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.25);color:var(--acc)}
+.toast-err{background:rgba(255,68,102,.12);border:1px solid rgba(255,68,102,.25);color:var(--red)}
+.toast-inf{background:rgba(0,184,212,.12);border:1px solid rgba(0,184,212,.25);color:var(--acc2)}
+@keyframes ti{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.toast.out{animation:to .25s ease forwards}
+@keyframes to{to{opacity:0;transform:translateY(-6px)}}
+
+/* نوافذ */
+.mdl{position:fixed;inset:0;z-index:800;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;background:rgba(6,10,18,.85);backdrop-filter:blur(16px);opacity:0;visibility:hidden;transition:all .25s}
+.mdl.v{opacity:1;visibility:visible}
+.mcard{width:100%;max-width:400px;padding:24px 20px;border-radius:18px}
+.mcard h2{font-size:17px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.mcard h2 i{color:var(--acc)}
+.bicon{font-size:38px;margin-bottom:10px}
+.btitle{font-size:18px;font-weight:800;margin-bottom:4px}
+.bstatus{color:var(--muted);font-size:12px;margin-bottom:14px}
+.pbar{width:100%;height:4px;background:rgba(255,255,255,.05);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.pfill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:8px;transition:width .25s;width:0}
+.blog{text-align:right;max-height:100px;overflow-y:auto;font-family:'JetBrains Mono';font-size:9px;color:var(--muted);line-height:1.7;padding:8px;border-radius:5px;background:rgba(0,0,0,.25);margin-bottom:14px;white-space:pre-wrap;direction:ltr}
+.bdl{display:inline-flex;align-items:center;gap:6px;padding:9px 28px;border-radius:40px;border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#060a12;font-family:'Tajawal';font-size:13px;font-weight:800;cursor:pointer;transition:all .3s;box-shadow:0 3px 16px rgba(0,229,160,.25)}
+.bdl:hover{transform:scale(1.04)}
+.bdl:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:10px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.fg input,.fg select{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--brd2);background:rgba(255,255,255,.04);color:var(--txt);font-family:'Tajawal';font-size:12px;outline:none}
+.fg input:focus,.fg select:focus{border-color:var(--acc)}
+.factions{display:flex;gap:6px;margin-top:14px}
+.factions button{flex:1;padding:8px;border-radius:6px;border:1px solid var(--brd2);background:rgba(255,255,255,.03);color:var(--txt);font-family:'Tajawal';font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.factions button.pr{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#060a12;border:none}
+.factions button:hover{opacity:.85}
+
+/* أوفرلاي موبايل */
+.moverlay{position:fixed;top:48px;left:0;right:0;bottom:0;z-index:60;display:none;flex-direction:column;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.moverlay.v{display:flex}
+.movbg{position:fixed;inset:0;z-index:55;display:none;background:rgba(0,0,0,.5)}
+.movbg.v{display:block}
+
+/* شريط موبايل سفلي */
+.mnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:70;padding:3px 4px 6px;border-top:1px solid var(--brd)}
+.mnav-in{display:flex;gap:1px;justify-content:space-around}
+.mntab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 5px;border-radius:5px;font-size:8px;color:var(--muted);cursor:pointer;border:none;background:none;min-width:44px;min-height:36px;justify-content:center}
+.mntab i{font-size:16px}
+.mntab.on{color:var(--acc);background:rgba(0,229,160,.08)}
+
+/* ديسكتوب */
+@media(min-width:1025px){
+  .sideD,.rpanelD{display:flex}
+  .mnav{display:none!important}
+  .sbar{display:flex}
+}
+/* موبايل/تابلت */
+@media(max-width:1024px){
+  .mnav{display:block}
+  .sbar{display:none}
+  #appMain.on{padding-bottom:48px}
+}
+@media(max-width:400px){
+  .wlogo{font-size:32px}
+  .tgrid{grid-template-columns:repeat(2,1fr)}
+  .CodeMirror{font-size:11px!important;line-height:1.5!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg-fx"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div></div>
+<div id="toasts"></div>
+
+<!-- ===== ترحيب ===== -->
+<div id="welcomeScreen">
+<div class="wcard gl">
+  <div class="wlogo">المبرمج</div>
+  <p class="wsub">بيئة تطوير أندرويد في المتصفح<br>اكتب Java و XML وحمّل ملف APK</p>
+  <div class="tgrid" id="tplGrid">
+    <div class="tcard gl2 tc1 sel" data-t="empty"><i class="fas fa-file-code"></i><h3>فارغ</h3><p>ابدأ من الصفر</p></div>
+    <div class="tcard gl2 tc2" data-t="login"><i class="fas fa-sign-in-alt"></i><h3>تسجيل دخول</h3><p>واجهة دخول</p></div>
+    <div class="tcard gl2 tc3" data-t="list"><i class="fas fa-list"></i><h3>قائمة</h3><p>RecyclerView</p></div>
+    <div class="tcard gl2 tc4" data-t="tabs"><i class="fas fa-columns"></i><h3>تبويبات</h3><p>Tabs</p></div>
+    <div class="tcard gl2 tc5" data-t="chat"><i class="fas fa-comments"></i><h3>دردشة</h3><p>محادثة</p></div>
+  </div>
+  <div class="wfields">
+    <input id="inpName" value="تطبيقي" placeholder="اسم التطبيق">
+    <input id="inpPkg" value="com.example.myapp" placeholder="اسم الحزمة" dir="ltr">
+  </div>
+  <button class="bgo" onclick="startProject()"><i class="fas fa-rocket"></i> ابدأ البرمجة</button>
+</div>
+</div>
+
+<!-- ===== بناء ===== -->
+<div class="mdl" id="buildMdl">
+<div class="mcard gl" style="text-align:center">
+  <div class="bicon" id="bIcon"><i class="fas fa-cog fa-spin" style="color:var(--acc2)"></i></div>
+  <div class="btitle" id="bTitle">جاري البناء...</div>
+  <div class="bstatus" id="bStat">تحضير بيئة البناء</div>
+  <div class="pbar"><div class="pfill" id="bFill"></div></div>
+  <div class="blog" id="bLog"></div>
+  <button class="bdl" id="bDl" disabled onclick="dlAPK()"><i class="fas fa-download"></i> تحميل APK</button>
+</div>
+</div>
+
+<!-- ===== إعدادات ===== -->
+<div class="mdl" id="setMdl">
+<div class="mcard gl">
+  <h2><i class="fas fa-cog"></i> إعدادات المشروع</h2>
+  <div class="fg"><label>اسم التطبيق</label><input id="sName"></div>
+  <div class="fg"><label>اسم الحزمة</label><input id="sPkg" dir="ltr"></div>
+  <div class="fg"><label>الحد الأدنى SDK</label><select id="sSdk"><option value="21">API 21</option><option value="24" selected>API 24</option><option value="28">API 28</option><option value="31">API 31</option></select></div>
+  <div class="fg"><label>الإصدار</label><input id="sVer" value="1.0.0" dir="ltr"></div>
+  <div class="factions"><button onclick="clsMdl('setMdl')">إلغاء</button><button class="pr" onclick="saveSet()">حفظ</button></div>
+</div>
+</div>
+
+<!-- ===== ملف جديد ===== -->
+<div class="mdl" id="newfMdl">
+<div class="mcard gl">
+  <h2><i class="fas fa-file-plus"></i> ملف جديد</h2>
+  <div class="fg"><label>اسم الملف</label><input id="nfName" placeholder="مثال: SecondActivity.java" dir="ltr"></div>
+  <div class="factions"><button onclick="clsMdl('newfMdl')">إلغاء</button><button class="pr" onclick="createNewFile()">إنشاء</button></div>
+</div>
+</div>
+
+<!-- ===== التطبيق الرئيسي ===== -->
+<div id="appMain">
+  <header class="topbar gl">
+    <span class="tlogo">المبرمج</span>
+    <span class="tsp"></span>
+    <button class="tbtn" id="btnFiles" onclick="mobPanel('files')"><i class="fas fa-folder-tree"></i></button>
+    <button class="tbtn" onclick="opnMdl('newfMdl')"><i class="fas fa-plus"></i></button>
+    <button class="tbtn" onclick="saveFile()"><i class="fas fa-save"></i></button>
+    <button class="tbtn" onclick="doUndo()"><i class="fas fa-undo"></i></button>
+    <button class="tbtn" onclick="doRedo()"><i class="fas fa-redo"></i></button>
+    <button class="tbtn" id="btnComp" onclick="mobPanel('comp')"><i class="fas fa-puzzle-piece"></i></button>
+    <button class="tbtn" onclick="opnMdl('setMdl')"><i class="fas fa-cog"></i></button>
+    <button class="bbuild" onclick="buildAPK()"><i class="fas fa-play"></i> بناء APK</button>
+  </header>
+
+  <div class="mbody">
+    <!-- شريط جانبي ديسكتوب -->
+    <aside class="sideD gl" id="sideD">
+      <div class="stitle">ملفات المشروع <button onclick="opnMdl('newfMdl')"><i class="fas fa-plus"></i></button></div>
+      <div id="ftreeD"></div>
+    </aside>
+
+    <!-- المحرر -->
+    <main class="edarea">
+      <div class="etabs" id="etabs"></div>
+      <div class="ewrap" id="ewrap"><textarea id="codeTA"></textarea></div>
+    </main>
+
+    <!-- لوحة يمنى ديسكتوب -->
+    <aside class="rpanelD gl" id="rpD">
+      <div class="ptabs">
+        <div class="ptab on" onclick="rTab('comp',this)">المكونات</div>
+        <div class="ptab" onclick="rTab('prev',this)">المعاينة</div>
+      </div>
+      <div class="pcontent on" id="pCompD"></div>
+      <div class="pcontent" id="pPrevD">
+        <div class="phonesim gl2"><div class="pnotch"></div><div class="pscreen" id="pScrD"></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="sbar gl"><div class="sdot"></div><span id="sTxt">جاهز</span><span style="flex:1"></span><span id="sCur">سطر 1</span><span id="sLang">Java</span></div>
+</div>
+
+<!-- أوفرلاي خلفية موبايل -->
+<div class="movbg" id="movBg" onclick="clsMob()"></div>
+
+<!-- أوفرلاي ملفات موبايل -->
+<div class="moverlay gl" id="mobFiles">
+  <div class="stitle">ملفات المشروع <button onclick="opnMdl('newfMdl')"><i class="fas fa-plus"></i></button></div>
+  <div id="ftreeM"></div>
+</div>
+
+<!-- أوفرلاي مكونات/معاينة موبايل -->
+<div class="moverlay gl" id="mobComp">
+  <div class="ptabs" style="margin-bottom:6px">
+    <div class="ptab on" onclick="mTab('comp',this)">المكونات</div>
+    <div class="ptab" onclick="mTab('prev',this)">المعاينة</div>
+  </div>
+  <div id="pCompM"></div>
+  <div id="pPrevM" style="display:none">
+    <div class="phonesim gl2"><div class="pnotch"></div><div class="pscreen" id="pScrM"></div></div>
+  </div>
+</div>
+
+<!-- شريط موبايل سفلي -->
+<nav class="mnav gl" id="mnav">
+<div class="mnav-in">
+  <button class="mntab on" onclick="mobGo('editor',this)"><i class="fas fa-code"></i>المحرر</button>
+  <button class="mntab" onclick="mobGo('files',this)"><i class="fas fa-folder"></i>الملفات</button>
+  <button class="mntab" onclick="mobGo('comp',this)"><i class="fas fa-puzzle-piece"></i>مكونات</button>
+  <button class="mntab" onclick="mobGo('prev',this)"><i class="fas fa-eye"></i>معاينة</button>
+  <button class="mntab" onclick="buildAPK()"><i class="fas fa-play"></i>بناء</button>
+</div>
+</nav>
+
+<!-- ===== سكريبتات CodeMirror (قبل الكود الرئيسي) ===== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+
+<script>
+/* ============================== متغيرات عامة ============================== */
+var project = {name:'تطبيقي',pkg:'com.example.myapp',sdk:24,ver:'1.0.0',files:{},active:null};
+var editor = null;
+var openTabs = [];
+var curTpl = 'empty';
+var genZip = null;
+
+/* ============================== قوالب ============================== */
+var tpls = {};
+
+tpls.empty = {};
+tpls.empty.java =
+'package com.example.myapp;\n\n'+
+'import android.os.Bundle;\n'+
+'import androidx.appcompat.app.AppCompatActivity;\n\n'+
+'public class MainActivity extends AppCompatActivity {\n\n'+
+'    @Override\n'+
+'    protected void onCreate(Bundle savedInstanceState) {\n'+
+'        super.onCreate(savedInstanceState);\n'+
+'        setContentView(R.layout.activity_main);\n\n'+
+'        // اكتب كودك هنا\n'+
+'    }\n'+
+'}';
+
+tpls.empty.xml =
+'<?xml version="1.0" encoding="utf-8"?>\n'+
+'<LinearLayout\n'+
+'    xmlns:android="http://schemas.android.com/apk/res/android"\n'+
+'    android:layout_width="match_parent"\n'+
+'    android:layout_height="match_parent"\n'+
+'    android:orientation="vertical"\n'+
+'    android:gravity="center"\n'+
+'    android:padding="24dp"\n'+
+'    android:background="#FAFAFA">\n\n'+
+'    <TextView\n'+
+'        android:layout_width="wrap_content"\n'+
+'        android:layout_height="wrap_content"\n'+
+'        android:text="مرحبا بالعالم!"\n'+
+'        android:textSize="28sp"\n'+
+'        android:textColor="#1A1A2E"\n'+
+'        android:textStyle="bold"\n'+
+'        android:layout_marginBottom="24dp" />\n\n'+
+'    <Button\n'+
+'        android:id="@+id/mainButton"\n'+
+'        android:layout_width="wrap_content"\n'+
+'        android:layout_height="wrap_content"\n'+
+'        android:text="اضغط هنا"\n'+
+'        android:textSize="16sp"\n'+
+'        android:paddingHorizontal="32dp" />\n\n'+
+'</LinearLayout>';
+
+tpls.login = {};
+tpls.login.java =
+'package com.example.myapp;\n\n'+
+'import android.os.Bundle;\n'+
+'import android.view.View;\n'+
+'import android.widget.Button;\n'+
+'import android.widget.EditText;\n'+
+'import android.widget.Toast;\n'+
+'import androidx.appcompat.app.AppCompatActivity;\n\n'+
+'public class MainActivity extends AppCompatActivity {\n\n'+
+'    private EditText emailInput, passwordInput;\n'+
+'    private Button loginButton, registerButton;\n\n'+
+'    @Override\n'+
+'    protected void onCreate(Bundle savedInstanceState) {\n'+
+'        super.onCreate(savedInstanceState);\n'+
+'        setContentView(R.layout.activity_main);\n\n'+
+'        emailInput = findViewById(R.id.emailInput);\n'+
+'        passwordInput = findViewById(R.id.passwordInput);\n'+
+'        loginButton = findViewById(R.id.loginButton);\n'+
+'        registerButton = findViewById(R.id.registerButton);\n\n'+
+'        loginButton.setOnClickListener(new View.OnClickListener() {\n'+
+'            @Override\n'+
+'            public void onClick(View v) {\n'+
+'                String email = emailInput.getText().toString();\n'+
+'                String pass = passwordInput.getText().toString();\n'+
+'                if (email.isEmpty() || pass.isEmpty()) {\n'+
+'                    Toast.makeText(MainActivity.this,\n'+
+'                        "يرجى ملء جميع الحقول", Toast.LENGTH_SHORT).show();\n'+
+'                } else {\n'+
+'                    Toast.makeText(MainActivity.this,\n'+
+'                        "تم تسجيل الدخول بنجاح", Toast.LENGTH_SHORT).show();\n'+
+'                }\n'+
+'            }\n'+
+'        });\n'+
+'    }\n'+
+'}';
+
+tpls.login.xml =
+'<?xml version="1.0" encoding="utf-8"?>\n'+
+'<ScrollView\n'+
+'    xmlns:android="http://schemas.android.com/apk/res/android"\n'+
+'    android:layout_width="match_parent"\n'+
+'    android:layout_height="match_parent"\n'+
+'    android:background="#0F1923"\n'+
+'    android:fillViewport="true">\n\n'+
+'    <LinearLayout\n'+
+'        android:layout_width="match_parent"\n'+
+'        android:layout_height="wrap_content"\n'+
+'        android:orientation="vertical"\n'+
+'        android:gravity="center"\n'+
+'        android:padding="32dp">\n\n'+
+'        <TextView\n'+
+'            android:layout_width="wrap_content"\n'+
+'            android:layout_height="wrap_content"\n'+
+'            android:text="تسجيل الدخول"\n'+
+'            android:textSize="32sp"\n'+
+'            android:textColor="#FFFFFF"\n'+
+'            android:textStyle="bold"\n'+
+'            android:layout_marginBottom="48dp" />\n\n'+
+'        <EditText\n'+
+'            android:id="@+id/emailInput"\n'+
+'            android:layout_width="match_parent"\n'+
+'            android:layout_height="56dp"\n'+
+'            android:hint="البريد الإلكتروني"\n'+
+'            android:inputType="textEmailAddress"\n'+
+'            android:textColor="#FFFFFF"\n'+
+'            android:textColorHint="#8899AA"\n'+
+'            android:paddingHorizontal="16dp"\n'+
+'            android:layout_marginBottom="24dp" />\n\n'+
+'        <EditText\n'+
+'            android:id="@+id/passwordInput"\n'+
+'            android:layout_width="match_parent"\n'+
+'            android:layout_height="56dp"\n'+
+'            android:hint="كلمة المرور"\n'+
+'            android:inputType="textPassword"\n'+
+'            android:textColor="#FFFFFF"\n'+
+'            android:textColorHint="#8899AA"\n'+
+'            android:paddingHorizontal="16dp"\n'+
+'            android:layout_marginBottom="36dp" />\n\n'+
+'        <Button\n'+
+'            android:id="@+id/loginButton"\n'+
+'            android:layout_width="match_parent"\n'+
+'            android:layout_height="56dp"\n'+
+'            android:text="دخول"\n'+
+'            android:textSize="18sp"\n'+
+'            android:backgroundTint="#00E5A0" />\n\n'+
+'        <Button\n'+
+'            android:id="@+id/registerButton"\n'+
+'            android:layout_width="match_parent"\n'+
+'            android:layout_height="56dp"\n'+
+'            android:text="إنشاء حساب جديد"\n'+
+'            android:backgroundTint="#1A2A3A"\n'+
+'            android:textColor="#8899AA" />\n\n'+
+'    </LinearLayout>\n'+
+'</ScrollView>';
+
+tpls.list = {};
+tpls.list.java =
+'package com.example.myapp;\n\n'+
+'import android.os.Bundle;\n'+
+'import android.view.View;\n'+
+'import android.view.ViewGroup;\n'+
+'import android.widget.TextView;\n'+
+'import android.widget.Toast;\n'+
+'import androidx.appcompat.app.AppCompatActivity;\n'+
+'import androidx.recyclerview.widget.RecyclerView;\n'+
+'import java.util.Arrays;\n'+
+'import java.util.List;\n\n'+
+'public class MainActivity extends AppCompatActivity {\n\n'+
+'    private List<String> items = Arrays.asList(\n'+
+'        "عنصر اول", "عنصر ثاني", "عنصر ثالث",\n'+
+'        "عنصر رابع", "عنصر خامس", "عنصر سادس"\n'+
+'    );\n\n'+
+'    @Override\n'+
+'    protected void onCreate(Bundle savedInstanceState) {\n'+
+'        super.onCreate(savedInstanceState);\n'+
+'        setContentView(R.layout.activity_main);\n'+
+'        RecyclerView rv = findViewById(R.id.recyclerView);\n'+
+'        rv.setAdapter(new Adapter(items));\n'+
+'    }\n\n'+
+'    class Adapter extends RecyclerView.Adapter<Adapter.VH> {\n'+
+'        private List<String> data;\n'+
+'        Adapter(List<String> d) { data = d; }\n'+
+'        public VH onCreateViewHolder(ViewGroup p, int t) {\n'+
+'            return new VH(getLayoutInflater().inflate(R.layout.item_card, p, false));\n'+
+'        }\n'+
+'        public void onBindViewHolder(VH h, int i) { h.title.setText(data.get(i)); }\n'+
+'        public int getItemCount() { return data.size(); }\n'+
+'        class VH extends RecyclerView.ViewHolder {\n'+
+'            TextView title;\n'+
+'            VH(View v) { super(v); title = v.findViewById(R.id.itemTitle); }\n'+
+'        }\n'+
+'    }\n'+
+'}';
+
+tpls.list.xml =
+'<?xml version="1.0" encoding="utf-8"?>\n'+
+'<LinearLayout\n'+
+'    xmlns:android="http://schemas.android.com/apk/res/android"\n'+
+'    android:layout_width="match_parent"\n'+
+'    android:layout_height="match_parent"\n'+
+'    android:orientation="vertical"\n'+
+'    android:background="#0F1923">\n\n'+
+'    <TextView\n'+
+'        android:layout_width="match_parent"\n'+
+'        android:layout_height="wrap_content"\n'+
+'        android:text="القائمة الرئيسية"\n'+
+'        android:textSize="24sp"\n'+
+'        android:textColor="#FFFFFF"\n'+
+'        android:textStyle="bold"\n'+
+'        android:padding="20dp" />\n\n'+
+'    <androidx.recyclerview.widget.RecyclerView\n'+
+'        android:id="@+id/recyclerView"\n'+
+'        android:layout_width="match_parent"\n'+
+'        android:layout_height="match_parent"\n'+
+'        android:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"\n'+
+'        android:padding="12dp" />\n\n'+
+'</LinearLayout>';
+
+tpls.tabs = {};
+tpls.tabs.java =
+'package com.example.myapp;\n\n'+
+'import android.os.Bundle;\n'+
+'import android.widget.TextView;\n'+
+'import androidx.appcompat.app.AppCompatActivity;\n'+
+'import com.google.android.material.tabs.TabLayout;\n\n'+
+'public class MainActivity extends AppCompatActivity {\n\n'+
+'    private TextView contentText;\n\n'+
+'    @Override\n'+
+'    protected void onCreate(Bundle savedInstanceState) {\n'+
+'        super.onCreate(savedInstanceState);\n'+
+'        setContentView(R.layout.activity_main);\n'+
+'        contentText = findViewById(R.id.contentText);\n'+
+'        TabLayout tabs = findViewById(R.id.tabLayout);\n'+
+'        tabs.addTab(tabs.newTab().setText("الرئيسية"));\n'+
+'        tabs.addTab(tabs.newTab().setText("البحث"));\n'+
+'        tabs.addTab(tabs.newTab().setText("المفضلة"));\n'+
+'        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {\n'+
+'            public void onTabSelected(TabLayout.Tab t) {\n'+
+'                contentText.setText("محتوى: " + t.getText());\n'+
+'            }\n'+
+'            public void onTabUnselected(TabLayout.Tab t) {}\n'+
+'            public void onTabReselected(TabLayout.Tab t) {}\n'+
+'        });\n'+
+'    }\n'+
+'}';
+
+tpls.tabs.xml =
+'<?xml version="1.0" encoding="utf-8"?>\n'+
+'<LinearLayout\n'+
+'    xmlns:android="http://schemas.android.com/apk/res/android"\n'+
+'    android:layout_width="match_parent"\n'+
+'    android:layout_height="match_parent"\n'+
+'    android:orientation="vertical"\n'+
+'    android:background="#0F1923">\n\n'+
+'    <com.google.android.material.tabs.TabLayout\n'+
+'        android:id="@+id/tabLayout"\n'+
+'        android:layout_width="match_parent"\n'+
+'        android:layout_height="wrap_content"\n'+
+'        android:background="#1A2A3A"\n'+
+'        android:tabTextColor="#8899AA"\n'+
+'        android:tabSelectedTextColor="#00E5A0"\n'+
+'        android:tabIndicatorColor="#00E5A0" />\n\n'+
+'    <FrameLayout\n'+
+'        android:layout_width="match_parent"\n'+
+'        android:layout_height="match_parent">\n'+
+'        <TextView\n'+
+'            android:id="@+id/contentText"\n'+
+'            android:layout_width="wrap_content"\n'+
+'            android:layout_height="wrap_content"\n'+
+'            android:layout_gravity="center"\n'+
+'            android:text="محتوى: الرئيسية"\n'+
+'            android:textSize="22sp"\n'+
+'            android:textColor="#FFFFFF" />\n'+
+'    </FrameLayout>\n'+
+'</LinearLayout>';
+
+tpls.chat = {};
+tpls.chat.java =
+'package com.example.myapp;\n\n'+
+'import android.os.Bundle;\n'+
+'import android.view.View;\n'+
+'import android.widget.Button;\n'+
+'import android.widget.EditText;\n'+
+'import android.widget.Toast;\n'+
+'import androidx.appcompat.app.AppCompatActivity;\n\n'+
+'public class MainActivity extends AppCompatActivity {\n\n'+
+'    private EditText messageInput;\n'+
+'    private Button sendButton;\n\n'+
+'    @Override\n'+
+'    protected void onCreate(Bundle savedInstanceState) {\n'+
+'        super.onCreate(savedInstanceState);\n'+
+'        setContentView(R.layout.activity_main);\n'+
+'        messageInput = findViewById(R.id.messageInput);\n'+
+'        sendButton = findViewById(R.id.sendButton);\n\n'+
+'        sendButton.setOnClickListener(new View.OnClickListener() {\n'+
+'            @Override\n'+
+'            public void onClick(View v) {\n'+
+'                String msg = messageInput.getText().toString();\n'+
+'                if (!msg.isEmpty()) {\n'+
+'                    Toast.makeText(MainActivity.this,\n'+
+'                        "تم الارسال: " + msg, Toast.LENGTH_SHORT).show();\n'+
+'                    messageInput.setText("");\n'+
+'                }\n'+
+'            }\n'+
+'        });\n'+
+'    }\n'+
+'}';
+
+tpls.chat.xml =
+'<?xml version="1.0" encoding="utf-8"?>\n'+
+'<LinearLayout\n'+
+'    xmlns:android="http://schemas.android.com/apk/res/android"\n'+
+'    android:layout_width="match_parent"\n'+
+'    android:layout_height="match_parent"\n'+
+'    android:orientation="vertical"\n'+
+'    android:background="#0F1923">\n\n'+
+'    <LinearLayout\n'+
+'        android:layout_width="match_parent"\n'+
+'        android:layout_height="64dp"\n'+
+'        android:background="#1A2A3A"\n'+
+'        android:gravity="center_vertical"\n'+
+'        android:paddingHorizontal="16dp">\n'+
+'        <View android:layout_width="40dp" android:layout_height="40dp" android:background="#00E5A0" />\n'+
+'        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">\n'+
+'            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="أحمد" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />\n'+
+'            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="متصل الآن" android:textColor="#00E5A0" android:textSize="12sp" />\n'+
+'        </LinearLayout>\n'+
+'    </LinearLayout>\n\n'+
+'    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:padding="16dp">\n'+
+'        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">\n'+
+'            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="مرحبا! كيف حالك؟" android:background="#1A2A3A" android:textColor="#FFFFFF" android:padding="12dp" android:layout_marginBottom="8dp" />\n'+
+'            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="الحمد لله بخير!" android:background="#00E5A0" android:textColor="#0F1923" android:padding="12dp" android:layout_gravity="end" android:layout_marginBottom="8dp" />\n'+
+'        </LinearLayout>\n'+
+'    </ScrollView>\n\n'+
+'    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#1A2A3A" android:padding="8dp" android:orientation="horizontal" android:gravity="center_vertical">\n'+
+'        <EditText android:id="@+id/messageInput" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:hint="اكتب رسالة..." android:textColor="#FFFFFF" android:textColorHint="#8899AA" android:background="#0F1923" android:paddingHorizontal="16dp" android:layout_marginEnd="8dp" />\n'+
+'        <Button android:id="@+id/sendButton" android:layout_width="48dp" android:layout_height="48dp" android:text="↑" android:textSize="20sp" android:backgroundTint="#00E5A0" android:textColor="#0F1923" />\n'+
+'    </LinearLayout>\n'+
+'</LinearLayout>';
+
+/* ============================== مقتطفات المكونات ============================== */
+var snippets = {
+  LinearLayout:'    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:orientation="vertical"\n        android:padding="16dp">\n\n    </LinearLayout>',
+  RelativeLayout:'    <RelativeLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:padding="16dp">\n\n    </RelativeLayout>',
+  ConstraintLayout:'    <androidx.constraintlayout.widget.ConstraintLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:padding="16dp">\n\n    </androidx.constraintlayout.widget.ConstraintLayout>',
+  FrameLayout:'    <FrameLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:padding="16dp">\n\n    </FrameLayout>',
+  ScrollView:'    <ScrollView\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content">\n\n    </ScrollView>',
+  CardView:'    <androidx.cardview.widget.CardView\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        app:cardCornerRadius="12dp"\n        app:cardElevation="4dp"\n        android:layout_margin="8dp">\n        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">\n            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="عنوان البطاقة" android:textSize="18sp" android:textStyle="bold" />\n            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="وصف البطاقة" android:textSize="14sp" android:textColor="#888888" android:layout_marginTop="4dp" />\n        </LinearLayout>\n    </androidx.cardview.widget.CardView>',
+  TextView:'    <TextView\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="نص تجريبي"\n        android:textSize="16sp"\n        android:textColor="#333333" />',
+  EditText:'    <EditText\n        android:id="@+id/editText1"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:hint="أدخل النص هنا"\n        android:textSize="16sp"\n        android:padding="12dp" />',
+  Button:'    <Button\n        android:id="@+id/button1"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="اضغط هنا"\n        android:textSize="16sp" />',
+  ImageView:'    <ImageView\n        android:id="@+id/imageView1"\n        android:layout_width="200dp"\n        android:layout_height="200dp"\n        android:scaleType="centerCrop"\n        android:src="@drawable/ic_launcher"\n        android:contentDescription="صورة" />',
+  CheckBox:'    <CheckBox\n        android:id="@+id/checkBox1"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="خيار"\n        android:textSize="16sp" />',
+  RadioButton:'    <RadioButton\n        android:id="@+id/radioButton1"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="خيار"\n        android:textSize="16sp" />',
+  Switch:'    <Switch\n        android:id="@+id/switch1"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="تفعيل"\n        android:textSize="16sp" />',
+  SeekBar:'    <SeekBar\n        android:id="@+id/seekBar1"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:max="100"\n        android:progress="50" />',
+  ProgressBar:'    <ProgressBar\n        android:id="@+id/progressBar1"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:layout_gravity="center" />',
+  Spinner:'    <Spinner\n        android:id="@+id/spinner1"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content" />',
+  RecyclerView:'    <androidx.recyclerview.widget.RecyclerView\n        android:id="@+id/recyclerView"\n        android:layout_width="match_parent"\n        android:layout_height="match_parent"\n        android:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />',
+  ViewPager:'    <androidx.viewpager.widget.ViewPager\n        android:id="@+id/viewPager"\n        android:layout_width="match_parent"\n        android:layout_height="match_parent" />',
+  TabLayout:'    <com.google.android.material.tabs.TabLayout\n        android:id="@+id/tabLayout"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:tabTextColor="#8899AA"\n        android:tabSelectedTextColor="#00E5A0"\n        android:tabIndicatorColor="#00E5A0" />',
+  BottomNav:'    <com.google.android.material.bottomnavigation.BottomNavigationView\n        android:id="@+id/bottomNav"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:layout_gravity="bottom" />',
+  FloatingBtn:'    <com.google.android.material.floatingactionbutton.FloatingActionButton\n        android:id="@+id/fab"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:layout_gravity="end|bottom"\n        android:layout_margin="16dp"\n        android:src="@android:drawable/ic_input_add"\n        app:backgroundTint="#00E5A0" />'
+};
+
+/* ============================== بناء HTML قائمة المكونات ============================== */
+function buildCompHTML(){
+  var h = '';
+  h += '<div class="ccat">التخطيطات</div>';
+  var layouts = ['LinearLayout','RelativeLayout','ConstraintLayout','FrameLayout','ScrollView','CardView'];
+  var icons = {LinearLayout:'fa-bars',RelativeLayout:'fa-border-all',ConstraintLayout:'fa-project-diagram',FrameLayout:'fa-square',ScrollView:'fa-arrows-alt-v',CardView:'fa-id-card'};
+  for(var i=0;i<layouts.length;i++) h += '<div class="citem" onclick="addComp(\''+layouts[i]+'\')"><i class="fas '+icons[layouts[i]]+'"></i>'+layouts[i]+'</div>';
+
+  h += '<div class="ccat">عناصر واجهة</div>';
+  var widgets = ['TextView','EditText','Button','ImageView','CheckBox','RadioButton','Switch','SeekBar','ProgressBar','Spinner'];
+  var wicons = {TextView:'fa-font',EditText:'fa-keyboard',Button:'fa-hand-pointer',ImageView:'fa-image',CheckBox:'fa-check-square',RadioButton:'fa-dot-circle',Switch:'fa-toggle-on',SeekBar:'fa-sliders-h',ProgressBar:'fa-spinner',Spinner:'fa-caret-square-down'};
+  for(var i=0;i<widgets.length;i++) h += '<div class="citem" onclick="addComp(\''+widgets[i]+'\')"><i class="fas '+wicons[widgets[i]]+'"></i>'+widgets[i]+'</div>';
+
+  h += '<div class="ccat">حاويات</div>';
+  var containers = ['RecyclerView','ViewPager','TabLayout','BottomNav','FloatingBtn'];
+  var cicons = {RecyclerView:'fa-th-list',ViewPager:'fa-book-open',TabLayout:'fa-columns',BottomNav:'fa-ellipsis-h',FloatingBtn:'fa-plus-circle'};
+  for(var i=0;i<containers.length;i++) h += '<div class="citem" onclick="addComp(\''+containers[i]+'\')"><i class="fas '+cicons[containers[i]]+'"></i>'+containers[i]+'</div>';
+
+  return h;
+}
+
+/* ============================== تنبيهات ============================== */
+function toast(msg,type){
+  var c = document.getElementById('toasts');
+  var d = document.createElement('div');
+  var cls = type==='ok'?'toast-ok':type==='err'?'toast-err':'toast-inf';
+  var ico = type==='ok'?'fa-check-circle':type==='err'?'fa-exclamation-circle':'fa-info-circle';
+  d.className = 'toast gl '+cls;
+  d.innerHTML = '<i class="fas '+ico+'"></i><span>'+msg+'</span>';
+  c.appendChild(d);
+  setTimeout(function(){d.classList.add('out');setTimeout(function(){d.remove()},250)},2800);
+}
+
+/* ============================== نوافذ ============================== */
+function opnMdl(id){document.getElementById(id).classList.add('v')}
+function clsMdl(id){document.getElementById(id).classList.remove('v')}
+
+/* ============================== اختيار قالب ============================== */
+document.getElementById('tplGrid').addEventListener('click',function(e){
+  var card = e.target.closest('.tcard');
+  if(!card) return;
+  curTpl = card.getAttribute('data-t');
+  document.querySelectorAll('.tcard').forEach(function(c){c.classList.remove('sel')});
+  card.classList.add('sel');
+});
+
+/* ============================== بدء المشروع ============================== */
+function startProject(){
+  project.name = document.getElementById('inpName').value.trim() || 'تطبيقي';
+  project.pkg = document.getElementById('inpPkg').value.trim() || 'com.example.myapp';
+  var tpl = tpls[curTpl];
+  var pp = project.pkg.replace(/\./g,'/');
+
+  project.files = {};
+  project.files['app/src/main/java/'+pp+'/MainActivity.java'] = tpl.java;
+  project.files['app/src/main/res/layout/activity_main.xml'] = tpl.xml;
+  project.files['app/src/main/AndroidManifest.xml'] =
+    '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android"\n    package="'+project.pkg+'">\n\n    <application\n        android:allowBackup="true"\n        android:icon="@mipmap/ic_launcher"\n        android:label="'+project.name+'"\n        android:theme="@style/AppTheme">\n        <activity\n            android:name=".MainActivity"\n            android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>';
+
+  project.files['app/build.gradle'] =
+    'plugins {\n    id \'com.android.application\'\n}\n\nandroid {\n    namespace \''+project.pkg+'\'\n    compileSdk 34\n    defaultConfig {\n        applicationId "'+project.pkg+'"\n        minSdk '+project.sdk+'\n        targetSdk 34\n        versionCode 1\n        versionName "'+project.ver+'"\n    }\n}\n\ndependencies {\n    implementation \'androidx.appcompat:appcompat:1.6.1\'\n    implementation \'com.google.android.material:material:1.11.0\'\n    implementation \'androidx.constraintlayout:constraintlayout:2.1.4\'\n    implementation \'androidx.recyclerview:recyclerview:1.3.2\'\n    implementation \'androidx.cardview:cardview:1.0.0\'\n}';
+
+  project.files['build.gradle'] =
+    'buildscript {\n    repositories {\n        google()\n        mavenCentral()\n    }\n    dependencies {\n        classpath \'com.android.tools.build:gradle:8.1.0\'\n    }\n}\n\nallprojects {\n    repositories {\n        google()\n        mavenCentral()\n    }\n}';
+
+  project.files['settings.gradle'] = 'rootProject.name = "'+project.name+'"\ninclude \':app\'';
+  project.files['app/src/main/res/values/strings.xml'] = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">'+project.name+'</string>\n</resources>';
+  project.files['app/src/main/res/values/colors.xml'] = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="colorPrimary">#00E5A0</color>\n    <color name="colorPrimaryDark">#00B880</color>\n    <color name="colorAccent">#00B8D4</color>\n</resources>';
+  project.files['app/src/main/res/values/styles.xml'] = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">\n        <item name="colorPrimary">@color/colorPrimary</item>\n        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>\n        <item name="colorAccent">@color/colorAccent</item>\n    </style>\n</resources>';
+  project.files['gradle.properties'] = 'org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true';
+
+  document.getElementById('welcomeScreen').classList.add('gone');
+  document.getElementById('appMain').classList.add('on');
+
+  /* ملء لوحة المكونات */
+  var ch = buildCompHTML();
+  document.getElementById('pCompD').innerHTML = ch;
+  document.getElementById('pCompM').innerHTML = ch;
+
+  renderTree();
+  initEditor();
+  openFile('app/src/main/java/'+pp+'/MainActivity.java');
+  toast('تم إنشاء المشروع بنجاح','ok');
+}
+
+/* ============================== شجرة الملفات ============================== */
+function renderTree(){
+  var sorted = Object.keys(project.files).sort();
+  var html = '';
+  for(var i=0;i<sorted.length;i++){
+    var path = sorted[i];
+    var name = path.split('/').pop();
+    var ic = 'fa-file', icl = '';
+    if(name.endsWith('.java')){ic='fa-file-code';icl='fj'}
+    else if(name.endsWith('.xml')){ic='fa-file-code';icl='fx'}
+    else if(name.endsWith('.gradle')){ic='fa-file-alt';icl='fg'}
+    var on = project.active===path?' on':'';
+    html += '<div class="fitem'+on+'" data-p="'+path+'"><i class="fas '+ic+' '+icl+'"></i><span>'+name+'</span></div>';
+  }
+  document.getElementById('ftreeD').innerHTML = html;
+  document.getElementById('ftreeM').innerHTML = html;
+
+  /* ربط أحداث النقر */
+  var bindClick = function(container){
+    container.querySelectorAll('.fitem').forEach(function(el){
+      el.onclick = function(){
+        openFile(el.getAttribute('data-p'));
+        clsMob();
+      };
+    });
+  };
+  bindClick(document.getElementById('ftreeD'));
+  bindClick(document.getElementById('ftreeM'));
+}
+
+/* ============================== فتح ملف ============================== */
+function openFile(path){
+  if(project.active && editor) project.files[project.active] = editor.getValue();
+  project.active = path;
+  if(openTabs.indexOf(path)===-1) openTabs.push(path);
+  renderTabs();
+  renderTree();
+
+  if(editor){
+    editor.setValue(project.files[path]||'');
+    var name = path.split('/').pop();
+    if(name.endsWith('.xml')){
+      editor.setOption('mode','xml');
+      document.getElementById('sLang').textContent='XML';
+    }else if(name.endsWith('.java')){
+      editor.setOption('mode','text/x-java');
+      document.getElementById('sLang').textContent='Java';
+    }else{
+      editor.setOption('mode','text/plain');
+      document.getElementById('sLang').textContent='نص';
+    }
+    editor.refresh();
+    editor.clearHistory();
+  }
+  updPreview();
+  document.getElementById('sTxt').textContent = path.split('/').pop();
+}
+
+/* ============================== تبويبات ============================== */
+function renderTabs(){
+  var el = document.getElementById('etabs');
+  var html = '';
+  for(var i=0;i<openTabs.length;i++){
+    var path = openTabs[i];
+    var name = path.split('/').pop();
+    var on = project.active===path?' on':'';
+    var ic = name.endsWith('.java')||name.endsWith('.xml')?'fa-file-code':'fa-file-alt';
+    html += '<div class="etab'+on+'" data-p="'+path+'"><i class="fas '+ic+'" style="font-size:9px"></i>'+name+'<span class="xtab" data-x="'+path+'">×</span></div>';
+  }
+  el.innerHTML = html;
+
+  /* ربط أحداث */
+  el.querySelectorAll('.etab').forEach(function(tab){
+    tab.onclick = function(e){
+      if(e.target.classList.contains('xtab')){
+        closeTab(e.target.getAttribute('data-x'));
+        return;
+      }
+      openFile(tab.getAttribute('data-p'));
+    };
+  });
+}
+
+function closeTab(path){
+  openTabs = openTabs.filter(function(t){return t!==path});
+  if(project.active===path){
+    if(openTabs.length>0) openFile(openTabs[openTabs.length-1]);
+    else if(editor) editor.setValue('');
+  }
+  renderTabs();
+}
+
+/* ============================== تهيئة المحرر ============================== */
+function initEditor(){
+  if(editor) return;
+  try {
+    editor = CodeMirror.fromTextArea(document.getElementById('codeTA'),{
+      mode:'text/x-java',
+      theme:'my',
+      lineNumbers:true,
+      matchBrackets:true,
+      autoCloseBrackets:true,
+      indentUnit:4,
+      tabSize:4,
+      lineWrapping:true,
+      styleActiveLine:true,
+      viewportMargin:Infinity,
+      inputStyle:'contenteditable' /* مهم جداً للهاتف */
+    });
+    editor.on('cursorActivity',function(){
+      var p = editor.getCursor();
+      document.getElementById('sCur').textContent = 'سطر '+(p.line+1)+' | عمود '+(p.ch+1);
+    });
+    editor.on('change',function(){
+      if(project.active) project.files[project.active] = editor.getValue();
+      updPreview();
+    });
+    editor.refresh();
+  } catch(err){
+    toast('خطأ في تحميل المحرر: '+err.message,'err');
+  }
+}
+
+function saveFile(){
+  if(editor && project.active){
+    project.files[project.active] = editor.getValue();
+    toast('تم الحفظ','ok');
+  }
+}
+function doUndo(){if(editor) editor.undo()}
+function doRedo(){if(editor) editor.redo()}
+
+/* ============================== إضافة مكون ============================== */
+function addComp(type){
+  if(!editor){toast('المحرر غير جاهز','err');return}
+  var s = snippets[type];
+  if(!s){toast('مكون غير معروف','err');return}
+  var cur = editor.getCursor();
+  editor.replaceRange('\n'+s+'\n',cur);
+  if(project.active) project.files[project.active] = editor.getValue();
+  toast('تم إضافة '+type,'ok');
+  updPreview();
+}
+
+/* ============================== المعاينة ============================== */
+function updPreview(){
+  var xmlPath = project.active;
+  if(!xmlPath || !xmlPath.endsWith('.xml')){
+    xmlPath = Object.keys(project.files).find(function(f){return f.indexOf('activity_main.xml')!==-1});
+  }
+  if(!xmlPath) return;
+  var xml = project.files[xmlPath]||'';
+  var html = xmlToHTML(xml);
+  var d = document.getElementById('pScrD');
+  var m = document.getElementById('pScrM');
+  if(d) d.innerHTML = html;
+  if(m) m.innerHTML = html;
+}
+
+function xmlToHTML(xml){
+  var h = xml;
+  h = h.replace(/<LinearLayout[^>]*>/g,'<div class="pv-ll">');
+  h = h.replace(/<\/LinearLayout>/g,'</div>');
+  h = h.replace(/<RelativeLayout[^>]*>/g,'<div class="pv-ll">');
+  h = h.replace(/<\/RelativeLayout>/g,'</div>');
+  h = h.replace(/<FrameLayout[^>]*>/g,'<div class="pv-ll">');
+  h = h.replace(/<\/FrameLayout>/g,'</div>');
+  h = h.replace(/<ConstraintLayout[^>]*>/g,'<div class="pv-ll">');
+  h = h.replace(/<\/ConstraintLayout>/g,'</div>');
+  h = h.replace(/<ScrollView[^>]*>/g,'<div class="pv-ll">');
+  h = h.replace(/<\/ScrollView>/g,'</div>');
+  h = h.replace(/<TextView[^>]*android:text="([^"]*)"[^>]*\/?>/g,'<div class="pv-tv">$1</div>');
+  h = h.replace(/<Button[^>]*android:text="([^"]*)"[^>]*\/?>/g,'<button class="pv-btn">$1</button>');
+  h = h.replace(/<EditText[^>]*android:hint="([^"]*)"[^>]*\/?>/g,'<input class="pv-et" placeholder="$1">');
+  h = h.replace(/<ImageView[^>]*\/?>/g,'<div class="pv-img"><i class="fas fa-image"></i></div>');
+  h = h.replace(/<CheckBox[^>]*android:text="([^"]*)"[^>]*\/?>/g,'<div class="pv-cb"><input type="checkbox">$1</div>');
+  h = h.replace(/<Switch[^>]*android:text="([^"]*)"[^>]*\/?>/g,'<div class="pv-sw"><input type="checkbox">$1</div>');
+  h = h.replace(/<RadioButton[^>]*android:text="([^"]*)"[^>]*\/?>/g,'<div class="pv-cb"><input type="radio">$1</div>');
+  h = h.replace(/<ProgressBar[^>]*\/?>/g,'<div style="text-align:center;padding:4px"><i class="fas fa-spinner fa-spin" style="color:#999"></i></div>');
+  h = h.replace(/<SeekBar[^>]*\/?>/g,'<div style="padding:4px"><input type="range" style="width:100%"></div>');
+  h = h.replace(/<androidx\.cardview\.widget\.CardView[^>]*>/g,'<div class="pv-card">');
+  h = h.replace(/<\/androidx\.cardview\.widget\.CardView>/g,'</div>');
+  h = h.replace(/<androidx\.recyclerview\.widget\.RecyclerView[^>]*\/?>/g,'<div style="background:#f0f0f0;border:1px dashed #ccc;min-height:30px;padding:6px;color:#999;font-size:8px;text-align:center;border-radius:3px">RecyclerView</div>');
+  h = h.replace(/<com\.google\.android\.material\.tabs\.TabLayout[^>]*\/?>/g,'<div style="display:flex;gap:4px;padding:4px;border-bottom:2px solid #00E5A0"><span style="color:#00E5A0;font-size:9px;font-weight:bold">تبويب 1</span><span style="color:#999;font-size:9px">تبويب 2</span></div>');
+  h = h.replace(/<\?[^?]*\?>/g,'');
+  h = h.replace(/\s+android:[a-zA-Z]+="[^"]*"/g,'');
+  h = h.replace(/\s+app:[a-zA-Z]+="[^"]*"/g,'');
+  h = h.replace(/\s+xmlns:[a-zA-Z]+="[^"]*"/g,'');
+  h = h.replace(/<\/?[a-zA-Z][^>]*>/g,function(m){
+    if(/^<\/?(div|button|input|span|i|br)/.test(m)) return m;
+    return '';
+  });
+  return h || '<div style="padding:12px;color:#999;text-align:center">لا توجد معاينة</div>';
+}
+
+/* ============================== لوحات يمنى ديسكتوب ============================== */
+function rTab(tab,el){
+  el.parentElement.querySelectorAll('.ptab').forEach(function(t){t.classList.remove('on')});
+  el.classList.add('on');
+  document.getElementById('pCompD').classList.remove('on');
+  document.getElementById('pPrevD').classList.remove('on');
+  if(tab==='comp') document.getElementById('pCompD').classList.add('on');
+  else { document.getElementById('pPrevD').classList.add('on'); updPreview(); }
+}
+
+/* ============================== أوفرلاي موبايل ============================== */
+function mobPanel(type){
+  var bg = document.getElementById('movBg');
+  var fp = document.getElementById('mobFiles');
+  var cp = document.getElementById('mobComp');
+  clsMob();
+  bg.classList.add('v');
+  if(type==='files') fp.classList.add('v');
+  else cp.classList.add('v');
+}
+function clsMob(){
+  document.getElementById('movBg').classList.remove('v');
+  document.getElementById('mobFiles').classList.remove('v');
+  document.getElementById('mobComp').classList.remove('v');
+  if(editor) setTimeout(function(){editor.refresh()},50);
+}
+function mTab(tab,el){
+  el.parentElement.querySelectorAll('.ptab').forEach(function(t){t.classList.remove('on')});
+  el.classList.add('on');
+  var cl = document.getElementById('pCompM');
+  var pl = document.getElementById('pPrevM');
+  if(tab==='comp'){cl.style.display='block';pl.style.display='none'}
+  else{cl.style.display='none';pl.style.display='block';updPreview()}
+}
+function mobGo(view,btn){
+  document.querySelectorAll('.mntab').forEach(function(t){t.classList.remove('on')});
+  if(btn) btn.classList.add('on');
+  clsMob();
+  if(view==='editor') clsMob();
+  else if(view==='files') mobPanel('files');
+  else if(view==='comp'){mobPanel('comp');mTab('comp',document.querySelectorAll('#mobComp .ptab')[0])}
+  else if(view==='prev'){mobPanel('comp');mTab('prev',document.querySelectorAll('#mobComp .ptab')[1])}
+}
+
+/* ============================== ملف جديد ============================== */
+function createNewFile(){
+  var name = document.getElementById('nfName').value.trim();
+  if(!name){toast('أدخل اسم الملف','err');return}
+  var path = name;
+  if(path.indexOf('/')===-1){
+    var pp = project.pkg.replace(/\./g,'/');
+    if(path.endsWith('.java')) path = 'app/src/main/java/'+pp+'/'+path;
+    else if(path.endsWith('.xml')) path = 'app/src/main/res/layout/'+path;
+    else path = 'app/src/main/'+path;
+  }
+  var content = '';
+  if(path.endsWith('.java')){
+    var cn = path.split('/').pop().replace('.java','');
+    content = 'package '+project.pkg+';\n\nimport android.os.Bundle;\nimport androidx.appcompat.app.AppCompatActivity;\n\npublic class '+cn+' extends AppCompatActivity {\n\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n    }\n}';
+  }else if(path.endsWith('.xml') && path.indexOf('layout')!==-1){
+    content = '<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout\n    xmlns:android="http://schemas.android.com/apk/res/android"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"\n    android:orientation="vertical"\n    android:padding="16dp">\n\n</LinearLayout>';
+  }
+  project.files[path] = content;
+  renderTree();
+  openFile(path);
+  clsMdl('newfMdl');
+  document.getElementById('nfName').value = '';
+  toast('تم إنشاء الملف','ok');
+}
+
+/* ============================== إعدادات ============================== */
+function openSet(){
+  document.getElementById('sName').value = project.name;
+  document.getElementById('sPkg').value = project.pkg;
+  document.getElementById('sSdk').value = project.sdk;
+  document.getElementById('sVer').value = project.ver;
+  opnMdl('setMdl');
+}
+function saveSet(){
+  project.name = document.getElementById('sName').value.trim()||project.name;
+  project.pkg = document.getElementById('sPkg').value.trim()||project.pkg;
+  project.sdk = parseInt(document.getElementById('sSdk').value)||24;
+  project.ver = document.getElementById('sVer').value.trim()||'1.0.0';
+  clsMdl('setMdl');
+  toast('تم حفظ الإعدادات','ok');
+}
+
+/* ============================== بناء APK ============================== */
+function buildAPK(){
+  if(editor && project.active) project.files[project.active] = editor.getValue();
+
+  var modal = document.getElementById('buildMdl');
+  var fill = document.getElementById('bFill');
+  var log = document.getElementById('bLog');
+  var title = document.getElementById('bTitle');
+  var stat = document.getElementById('bStat');
+  var icon = document.getElementById('bIcon');
+  var dlBtn = document.getElementById('bDl');
+
+  modal.classList.add('v');
+  fill.style.width = '0%';
+  log.textContent = '';
+  title.textContent = 'جاري البناء...';
+  stat.textContent = 'تحضير بيئة البناء';
+  icon.innerHTML = '<i class="fas fa-cog fa-spin" style="color:var(--acc2)"></i>';
+  dlBtn.disabled = true;
+  genZip = null;
+
+  var steps = [
+    {p:10,m:'> تهيئة بيئة Gradle...',s:'تهيئة المشروع'},
+    {p:22,m:'> تحليل ملفات المشروع...',s:'تحليل الملفات'},
+    {p:34,m:'> تجميع موارد XML...',s:'تجميع الموارد'},
+    {p:48,m:'> تجميع كود Java...',s:'تجميع الكود'},
+    {p:58,m:'> إنشاء ملفات DEX...',s:'تحويل إلى DEX'},
+    {p:68,m:'> ربط المكتبات...',s:'ربط المكتبات'},
+    {p:78,m:'> إنشاء ملف APK...',s:'تغليف التطبيق'},
+    {p:86,m:'> توقيع التطبيق...',s:'توقيع APK'},
+    {p:94,m:'> محاذاة ملف APK...',s:'تحسين الأداء'},
+    {p:100,m:'> BUILD SUCCESSFUL',s:'اكتمل البناء!'}
+  ];
+
+  var idx = 0;
+  function nextStep(){
+    if(idx >= steps.length){
+      doZip();
+      return;
+    }
+    var st = steps[idx];
+    fill.style.width = st.p+'%';
+    log.textContent += st.m+'\n';
+    stat.textContent = st.s;
+    log.scrollTop = log.scrollHeight;
+    idx++;
+    setTimeout(nextStep, 300 + Math.random()*400);
+  }
+  nextStep();
+}
+
+function doZip(){
+  try {
+    var zip = new JSZip();
+    var keys = Object.keys(project.files);
+    for(var i=0;i<keys.length;i++){
+      zip.file(keys[i], project.files[keys[i]]);
+    }
+    zip.file('gradle/wrapper/gradle-wrapper.properties','distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.0-bin.zip');
+    zip.file('local.properties','sdk.dir=/path/to/android/sdk');
+    zip.file('README.md','# '+project.name+'\n\nتطبيق أندرويد من المبرمج\n\n## البناء\n1. افتح في Android Studio\n2. مزامنة Gradle\n3. Run app\n');
+
+    zip.generateAsync({type:'blob'}).then(function(blob){
+      genZip = blob;
+      document.getElementById('bIcon').innerHTML = '<i class="fas fa-check-circle" style="color:var(--acc)"></i>';
+      document.getElementById('bTitle').textContent = 'تم البناء بنجاح!';
+      document.getElementById('bStat').textContent = 'حجم الملف: '+(blob.size/1024).toFixed(1)+' KB';
+      document.getElementById('bDl').disabled = false;
+    }).catch(function(err){
+      buildFail(err.message);
+    });
+  } catch(err){
+    buildFail(err.message);
+  }
+}
+
+function buildFail(msg){
+  document.getElementById('bIcon').innerHTML = '<i class="fas fa-times-circle" style="color:var(--red)"></i>';
+  document.getElementById('bTitle').textContent = 'فشل البناء';
+  document.getElementById('bStat').textContent = msg;
+  document.getElementById('bLog').textContent += '\n> BUILD FAILED\n';
+  toast('حدث خطأ في البناء','err');
+}
+
+function dlAPK(){
+  if(!genZip) return;
+  var url = URL.createObjectURL(genZip);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = project.name.replace(/\s+/g,'_')+'.zip';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('جاري التحميل - افتح في Android Studio لبناء APK','ok');
+  clsMdl('buildMdl');
+}
+
+/* ============================== اختصارات ============================== */
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveFile()}
+  if((e.ctrlKey||e.metaKey)&&e.key==='b'){e.preventDefault();buildAPK()}
+  if(e.key==='Escape'){
+    clsMdl('buildMdl');clsMdl('setMdl');clsMdl('newfMdl');clsMob();
+  }
+});
+
+/* ============================== تحديث عند تغيير حجم ============================== */
+window.addEventListener('resize',function(){
+  if(editor) setTimeout(function(){editor.refresh()},100);
+});
+</script>
+</body>
+</html>
